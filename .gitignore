@@ -1,0 +1,17 @@
+# secrets
+.env
+
+# virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# PDFs and the built index (big files, rebuilt by "ingest")
+docs/
+index/
+
+# macOS
+.DS_Store
