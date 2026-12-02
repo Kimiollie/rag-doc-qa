@@ -2,7 +2,7 @@
 from ragqa.pdf_loader import load_folder
 
 
-def chunk_text(text, size=300, overlap=50):
+def chunk_text(text, size=150, overlap=30):
     """Split text into chunks of `size` words.
     Each chunk repeats the last `overlap` words of the chunk before it."""
     if overlap >= size:
@@ -18,7 +18,7 @@ def chunk_text(text, size=300, overlap=50):
     return chunks
 
 
-def chunk_pages(pages, size=300, overlap=50):
+def chunk_pages(pages, size=150, overlap=30):
     """Chunk every page. Each chunk keeps the file name and page number of its page."""
     chunks = []
     for page in pages:
