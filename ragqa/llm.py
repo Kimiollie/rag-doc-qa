@@ -36,7 +36,9 @@ def format_sources(chunks):
     """Join the chunks into one text, each with a [file, p. N] label."""
     parts = []
     for chunk in chunks:
-        parts.append(f"[{chunk['file']}, p. {chunk['page']}]\n{chunk['text']}")
+        pages = chunk.get("pages", [chunk["page"]])  # article chunks can have several pages
+        label = ", ".join(str(p) for p in pages)
+        parts.append(f"[{chunk['file']}, p. {label}]\n{chunk['text']}")
     return "\n\n".join(parts)
 
 

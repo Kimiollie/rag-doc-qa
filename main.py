@@ -1,19 +1,23 @@
 """Command line: ingest PDFs, ask questions about them, and evaluate the answers."""
 import argparse
 
+from ragqa.article_chunker import chunk_articles
 from ragqa.chunker import chunk_pages
-from ragqa.evaluate import evaluate
+from ragqa.evaluate import chunk_page_list, evaluate
 from ragqa.index import build_index, load_index, search
 from ragqa.llm import answer_with_sources
 from ragqa.pdf_loader import load_folder
 
 
-def ingest(folder):
+def ingest(folder, chunk_type):
     """Read all PDFs in the folder, chunk them, and save the index."""
     pages = load_folder(folder)
-    chunks = chunk_pages(pages)
+    if chunk_type == "articles":
+        chunks = chunk_articles(pages)
+    else:
+        chunks = chunk_pages(pages)
     build_index(chunks)
-    print(f"Indexed {len(pages)} pages as {len(chunks)} chunks.")
+    print(f"Indexed {len(pages)} pages as {len(chunks)} {chunk_type} chunks.")
 
 
 def ask(question, k):
@@ -22,7 +26,8 @@ def ask(question, k):
     found = search(question, embeddings, chunks, k=k)
     print("Retrieved chunks:")
     for chunk in found:
-        print(f"  [{chunk['file']}, p. {chunk['page']}] score={chunk['score']:.3f}")
+        pages = ", ".join(str(p) for p in chunk_page_list(chunk))
+        print(f"  [{chunk['file']}, p. {pages}] score={chunk['score']:.3f}")
     print()
     print(answer_with_sources(question, found))
 
@@ -33,6 +38,8 @@ def main():
 
     ingest_parser = subparsers.add_parser("ingest", help="Read PDFs and build the index")
     ingest_parser.add_argument("folder", nargs="?", default="docs", help="Folder with PDFs")
+    ingest_parser.add_argument("--chunks", choices=["words", "articles"], default="words",
+                               help="words: 150-word chunks; articles: one chunk per article")
 
     ask_parser = subparsers.add_parser("ask", help="Ask a question about the PDFs")
     ask_parser.add_argument("question", help="Your question, in quotes")
@@ -45,7 +52,7 @@ def main():
 
     args = parser.parse_args()
     if args.command == "ingest":
-        ingest(args.folder)
+        ingest(args.folder, args.chunks)
     elif args.command == "ask":
         ask(args.question, args.k)
     elif args.command == "evaluate":
