@@ -21,7 +21,8 @@ def page_found(found, file, page):
     if not page:
         return ""
     for chunk in found:
-        if chunk["file"] == file and chunk["page"] == int(page):
+        pages = chunk.get("pages", [chunk["page"]])  # word chunks only have "page"
+        if chunk["file"] == file and int(page) in pages:
             return 1
     return 0
 
