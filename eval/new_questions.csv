@@ -1,0 +1,6 @@
+question,expected_answer,file,page
+How long must providers of high-risk AI systems keep the automatic logs?,"At least six months, unless other Union or national law says otherwise (Article 19)",eu-ai-act.pdf,64
+Do companies have to tell people that they are talking to an AI?,"Yes. Providers must design AI systems that interact with people so that people are informed they are interacting with an AI, unless it is obvious (Article 50(1))",eu-ai-act.pdf,82
+By when must every EU country have an AI regulatory sandbox running?,2 August 2026 (Article 57(1)),eu-ai-act.pdf,88
+Is an AI system that filters job applications considered high-risk?,"Yes. AI for recruitment or selection, including filtering job applications, is high-risk (Annex III, point 4(a))",eu-ai-act.pdf,127
+What does the AI Act mean by a deepfake?,"AI-generated or manipulated image, audio or video content that resembles existing persons, objects, places, entities or events and would falsely appear to be authentic or truthful (Article 3(60))",eu-ai-act.pdf,50

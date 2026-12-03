@@ -1,4 +1,10 @@
-"""Compare the retrieval hit rate: word chunks vs article chunks. Search only, no Claude calls."""
+"""Compare the retrieval hit rate: word chunks vs article chunks. Search only, no Claude calls.
+
+Run:  python -m ragqa.compare_article_chunks
+      python -m ragqa.compare_article_chunks eval/new_questions.csv
+"""
+import argparse
+
 from ragqa.article_chunker import chunk_articles
 from ragqa.chunker import chunk_pages
 from ragqa.compare_chunks import hit_results
@@ -7,7 +13,14 @@ from ragqa.pdf_loader import load_folder
 
 
 def main():
-    questions = load_questions("eval/questions.csv")
+    parser = argparse.ArgumentParser(description="Hit rate: word chunks vs article chunks.")
+    parser.add_argument("questions", nargs="?", default="eval/questions.csv",
+                        help="CSV file with test questions (default: eval/questions.csv)")
+    args = parser.parse_args()
+
+    questions = load_questions(args.questions)
+    print(f"Questions: {args.questions} ({len(questions)} questions)")
+
     pages = load_folder("docs")
     settings = [
         ("words 150/30 (current)", chunk_pages(pages, size=150, overlap=30)),
