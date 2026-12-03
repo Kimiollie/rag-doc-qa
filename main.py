@@ -1,7 +1,8 @@
-"""Command line: ingest PDFs and ask questions about them."""
+"""Command line: ingest PDFs, ask questions about them, and evaluate the answers."""
 import argparse
 
 from ragqa.chunker import chunk_pages
+from ragqa.evaluate import evaluate
 from ragqa.index import build_index, load_index, search
 from ragqa.llm import answer_with_sources
 from ragqa.pdf_loader import load_folder
@@ -37,11 +38,18 @@ def main():
     ask_parser.add_argument("question", help="Your question, in quotes")
     ask_parser.add_argument("-k", type=int, default=3, help="Number of chunks to use")
 
+    eval_parser = subparsers.add_parser("evaluate", help="Run the test questions and save results")
+    eval_parser.add_argument("questions", nargs="?", default="eval/questions.csv",
+                             help="CSV file with test questions")
+    eval_parser.add_argument("-k", type=int, default=3, help="Number of chunks to use")
+
     args = parser.parse_args()
     if args.command == "ingest":
         ingest(args.folder)
     elif args.command == "ask":
         ask(args.question, args.k)
+    elif args.command == "evaluate":
+        evaluate(args.questions, args.k)
 
 
 if __name__ == "__main__":

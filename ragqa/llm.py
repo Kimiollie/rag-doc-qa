@@ -3,6 +3,7 @@ from anthropic import Anthropic
 from dotenv import load_dotenv
 
 MODEL = "claude-haiku-5-5"
+MAX_TOKENS = 2000
 
 load_dotenv()
 client = Anthropic()
@@ -18,7 +19,7 @@ SYSTEM_WITHOUT_SOURCES = (
 )
 
 
-def call_claude(system, user_message, max_tokens=500):
+def call_claude(system, user_message, max_tokens=MAX_TOKENS):
     """Send one message to Claude and return the text of its answer."""
     response = client.messages.create(
         model=MODEL,
@@ -26,6 +27,8 @@ def call_claude(system, user_message, max_tokens=500):
         system=system,
         messages=[{"role": "user", "content": user_message}],
     )
+    if response.stop_reason == "max_tokens":
+        print(f"  WARNING: answer cut off at {max_tokens} tokens")
     return "".join(block.text for block in response.content if block.type == "text")
 
 
