@@ -1,0 +1,11 @@
+question,expected_answer,file,page
+What is the maximum fine for using a prohibited AI practice?,"Up to EUR 35 000 000 or 7% of total worldwide annual turnover, whichever is higher",eu-ai-act.pdf,115
+What administrative fines apply for non-compliance with the prohibition of AI practices in Article 5?,"Up to EUR 35 000 000 or 7% of total worldwide annual turnover, whichever is higher",eu-ai-act.pdf,115
+What is the fine for giving incorrect or misleading information to national competent authorities?,"Up to EUR 7 500 000 or 1% of total worldwide annual turnover, whichever is higher",eu-ai-act.pdf,116
+From what date does the AI Act generally apply?,2 August 2026,eu-ai-act.pdf,123
+From what date do the rules on prohibited AI practices apply?,"2 February 2025 (Chapters I and II)",eu-ai-act.pdf,123
+Above how much training computation is a general-purpose AI model presumed to have high-impact capabilities?,More than 10^25 floating point operations,eu-ai-act.pdf,83
+What AI practices are prohibited by the AI Act?,"Article 5 list, e.g. subliminal or manipulative techniques, exploiting vulnerabilities, social scoring, predicting crime from profiling, untargeted scraping of facial images, emotion recognition at work or school",eu-ai-act.pdf,51
+What must providers of high-risk AI systems do?,"Article 16 list, e.g. meet the Section 2 requirements, show name and contact, have a quality management system, keep documentation and logs, do the conformity assessment",eu-ai-act.pdf,62
+How much did Finland fine a company under the AI Act in 2025?,I don't know,,
+Which Finnish authority supervises the AI Act in Finland?,I don't know,,
