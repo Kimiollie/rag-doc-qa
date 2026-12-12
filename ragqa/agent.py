@@ -112,12 +112,16 @@ def choose_only(question):
     print(f"Q: {question}")
     print_choice(result)
 
-def make_tools(vector_engine, summary_engine):
-    """4c: the two engines as plain Python functions. Name = function name, description = docstring."""
+def make_tools(vector_engine, summary_engine, found_nodes=None):
+    """4c: the two engines as plain Python functions. Name = function name, description = docstring.
+    4d: if found_nodes is a list, search_facts adds every node it finds to it."""
 
     def search_facts(query: str) -> str:
         """Find one specific fact in the documents, such as a number, a date, a fine or a definition."""
-        return str(vector_engine.query(query))
+        response = vector_engine.query(query)
+        if found_nodes is not None:
+            found_nodes.extend(response.source_nodes)
+        return str(response)
 
     def summarize(query: str) -> str:
         """Answer a broad question that needs the whole document, such as an overview. Slow and expensive: it reads every page."""
@@ -126,14 +130,26 @@ def make_tools(vector_engine, summary_engine):
     return [FunctionTool.from_defaults(fn=search_facts), FunctionTool.from_defaults(fn=summarize)]
 
 
+def build_agent(vector_engine, summary_engine, found_nodes=None):
+    """4d: the 4c agent, made in one place so ask_agent and evaluate share it."""
+    return FunctionAgent(
+        tools=make_tools(vector_engine, summary_engine, found_nodes),
+        llm=Settings.llm,
+        system_prompt=AGENT_PROMPT,
+    )
+
+
 async def run_agent(agent, question):
-    """4c: run the agent loop and print every tool call while it works."""
+    """4c: run the agent loop and print every tool call while it works.
+    4d: also return the tool calls as a list, for the evaluation file."""
+    calls = []
     handler = agent.run(user_msg=question, max_iterations=MAX_STEPS)
     async for event in handler.stream_events():
         if isinstance(event, ToolCallResult):
             print(f"\nTool call: {event.tool_name}({event.tool_kwargs})")
             print(f"Result: {event.tool_output}")
-    return await handler
+            calls.append(f"{event.tool_name}: {event.tool_kwargs.get('query', '')}")
+    return await handler, calls
 
 
 def ask_agent(question):
@@ -142,12 +158,8 @@ def ask_agent(question):
     vector_index, summary_index, node_count = build_indexes()
     print(f"Built both indexes from {node_count} nodes.")
     vector_engine, summary_engine = build_engines(vector_index, summary_index)
-    agent = FunctionAgent(
-        tools=make_tools(vector_engine, summary_engine),
-        llm=Settings.llm,
-        system_prompt=AGENT_PROMPT,
-    )
-    response = asyncio.run(run_agent(agent, question))
+    agent = build_agent(vector_engine, summary_engine)
+    response, _ = asyncio.run(run_agent(agent, question))
     print(f"\nQ: {question}\n\nAgent answer:\n{response}")
 
 def print_sources(response):
