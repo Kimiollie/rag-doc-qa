@@ -1,9 +1,12 @@
-"""Phase 4: the RAG rebuilt with LlamaIndex. 4a: a vector index and a summary index."""
+"""Phase 4: the RAG rebuilt with LlamaIndex. 4a: two indexes. 4b: a router that picks one."""
 import sys
 
 from dotenv import load_dotenv
 from llama_index.core import Document, Settings, SummaryIndex, VectorStoreIndex, PromptTemplate
 from llama_index.core.node_parser import SentenceSplitter
+from llama_index.core.query_engine import RouterQueryEngine
+from llama_index.core.selectors import LLMSingleSelector
+from llama_index.core.tools import QueryEngineTool, ToolMetadata
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.anthropic import Anthropic
 
@@ -20,6 +23,25 @@ QA_PROMPT = PromptTemplate(
     "Question: {query_str}\n"
     "Answer: "
 )
+
+# 4b: the router sees only these names and descriptions, never the documents.
+TOOLS = [
+    ToolMetadata(
+        name="vector_tool",
+        description=(
+            "Useful for questions about specific facts in the documents, "
+            "such as a number, a date, a fine or a definition."
+        ),
+    ),
+    ToolMetadata(
+        name="summary_tool",
+        description=(
+            "Useful for broad questions that need the whole document, "
+            "such as an overview or a summary."
+        ),
+    ),
+]
+MODES = ("vector", "summary", "router", "choose")
 
 load_dotenv()
 
@@ -49,6 +71,36 @@ def build_indexes(folder="docs"):
     return vector_index, summary_index, len(nodes)
 
 
+def build_engines(vector_index, summary_index):
+    """4b: the two query engines from 4a, now made in one place."""
+    vector_engine = vector_index.as_query_engine(similarity_top_k=3, text_qa_template=QA_PROMPT)
+    summary_engine = summary_index.as_query_engine(response_mode="tree_summarize")
+    return vector_engine, summary_engine
+
+
+def build_router(vector_engine, summary_engine):
+    """4b: wrap each engine as a tool (engine + name + description) and let Claude pick."""
+    tools = [
+        QueryEngineTool(query_engine=vector_engine, metadata=TOOLS[0]),
+        QueryEngineTool(query_engine=summary_engine, metadata=TOOLS[1]),
+    ]
+    return RouterQueryEngine(selector=LLMSingleSelector.from_defaults(), query_engine_tools=tools)
+
+
+def print_choice(result):
+    """4b: show which tool was picked and Claude's reason."""
+    print(f"\nRouter chose: {TOOLS[result.ind].name}")
+    print(f"Reason: {result.reason}")
+
+
+def choose_only(question):
+    """4b: only ask which tool Claude would pick. One small call, no index, no answer."""
+    selector = LLMSingleSelector.from_defaults()
+    result = selector.select(TOOLS, question)
+    print(f"Q: {question}")
+    print_choice(result)
+
+
 def print_sources(response):
     """Show which nodes the answer was built from."""
     print("\nSources used:")
@@ -61,20 +113,31 @@ def print_sources(response):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("vector", "summary"):
-        print('Usage: python -m ragqa.agent vector|summary "your question"')
+    if len(sys.argv) != 3 or sys.argv[1] not in MODES:
+        print('Usage: python -m ragqa.agent vector|summary|router|choose "your question"')
         sys.exit(1)
     mode, question = sys.argv[1], sys.argv[2]
 
     setup_models()
+
+    if mode == "choose":
+        choose_only(question)
+        sys.exit(0)
+
     vector_index, summary_index, node_count = build_indexes()
     print(f"Built both indexes from {node_count} nodes.")
+    vector_engine, summary_engine = build_engines(vector_index, summary_index)
 
     if mode == "vector":
-        engine = vector_index.as_query_engine(similarity_top_k=3, text_qa_template=QA_PROMPT)
+        engine = vector_engine
+    elif mode == "summary":
+        engine = summary_engine
     else:
-        engine = summary_index.as_query_engine(response_mode="tree_summarize")
+        engine = build_router(vector_engine, summary_engine)
 
     response = engine.query(question)
-    print(f"\nQ: {question}\n\n{response}")
+    print(f"\nQ: {question}")
+    if mode == "router":
+        print_choice(response.metadata["selector_result"])
+    print(f"\n{response}")
     print_sources(response)
