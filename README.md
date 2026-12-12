@@ -28,7 +28,22 @@ Answer (real output from my evaluation run, Claude Haiku):
 
 ### Simple RAG (built by hand)
 
-**PDF → text per page → chunks → embeddings → top 3 chunks → Claude answers with [file, p. N] sources**
+```mermaid
+flowchart LR
+    subgraph ingest["ingest: run once (local, free)"]
+        A["PDF"] --> B["Text per page<br/>pypdf"]
+        B --> C["Chunks<br/>150 words each"]
+        C --> D["Embeddings<br/>384 numbers per chunk"]
+        D --> E[("index/<br/>numpy + chunks.json")]
+    end
+    subgraph ask["ask: every question"]
+        Q["Your question"] --> F["Embed the question"]
+        F --> G["Top 3 closest chunks"]
+        G --> H["Claude Haiku<br/>answers only from the chunks"]
+        H --> I["Answer with<br/>[file, p. N] sources"]
+    end
+    E --> G
+```
 
 - `pypdf` reads each page and keeps its page number.
 - The text is split into small pieces ("chunks") of 150 words, with 30 words of overlap.
@@ -42,6 +57,17 @@ Answer (real output from my evaluation run, Claude Haiku):
 - LlamaIndex splits the same pages into 859 chunks ("nodes"), with the same local embedding model.
 - The agent gets two tools: `search_facts` (top 3 chunks, for specific facts) and `summarize` (reads the whole document, for broad questions).
 - Claude decides which tool to call, writes its own search words, and can search again if the result is weak (at most 6 steps).
+
+```mermaid
+flowchart TD
+    Q["Your question"] --> A{"Claude decides<br/>the next step"}
+    A -->|"specific fact"| S["search_facts<br/>top 3 chunks"]
+    A -->|"broad question"| M["summarize<br/>reads the whole PDF"]
+    S --> R["Tool result"]
+    M --> R
+    R -->|"weak result: search again<br/>in new words"| A
+    A -->|"enough information,<br/>or 6 steps reached"| F["Final answer<br/>with [file, p. N] sources"]
+```
 
 ## How to run it
 
@@ -93,6 +119,16 @@ All numbers are from my own runs: Claude Haiku, top 3 chunks, one run. LLM answe
 
 - **Correct:** the final answer is right.
 - **Hit rate:** search found the right page (it was among the chunks sent to Claude).
+
+```mermaid
+flowchart LR
+    Q["Test question"] --> S["Search"]
+    S -->|"right page found?"| H["Hit rate"]
+    S --> C["Claude answers"]
+    C -->|"answer right?<br/>(marked by hand)"| K["Correct"]
+```
+
+Think of a library: the hit rate checks if the librarian brought the right book; "correct" checks if the student wrote the right answer from it.
 
 ### 1. Does retrieval help?
 
