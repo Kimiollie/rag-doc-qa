@@ -1,6 +1,10 @@
 """Phase 4: the RAG rebuilt with LlamaIndex. 4a: two indexes. 4b: a router that picks one."""
 import sys
 
+import asyncio
+
+from llama_index.core.agent.workflow import FunctionAgent, ToolCallResult
+from llama_index.core.tools import FunctionTool
 from dotenv import load_dotenv
 from llama_index.core import Document, Settings, SummaryIndex, VectorStoreIndex, PromptTemplate
 from llama_index.core.node_parser import SentenceSplitter
@@ -42,6 +46,14 @@ TOOLS = [
     ),
 ]
 MODES = ("vector", "summary", "router", "choose")
+
+# 4c: the agent's rules. Without a system prompt, the agent has no citation rule.
+AGENT_PROMPT = (
+    "You answer questions about the documents using only your tools. "
+    "Cite every fact as [file, p. N], copied from the tool results. "
+    "If the tools do not give the answer, say \"I don't know\"."
+)
+MAX_STEPS = 6   # safety stop: the agent may loop at most 6 times
 
 load_dotenv()
 
@@ -100,6 +112,43 @@ def choose_only(question):
     print(f"Q: {question}")
     print_choice(result)
 
+def make_tools(vector_engine, summary_engine):
+    """4c: the two engines as plain Python functions. Name = function name, description = docstring."""
+
+    def search_facts(query: str) -> str:
+        """Find one specific fact in the documents, such as a number, a date, a fine or a definition."""
+        return str(vector_engine.query(query))
+
+    def summarize(query: str) -> str:
+        """Answer a broad question that needs the whole document, such as an overview. Slow and expensive: it reads every page."""
+        return str(summary_engine.query(query))
+
+    return [FunctionTool.from_defaults(fn=search_facts), FunctionTool.from_defaults(fn=summarize)]
+
+
+async def run_agent(agent, question):
+    """4c: run the agent loop and print every tool call while it works."""
+    handler = agent.run(user_msg=question, max_iterations=MAX_STEPS)
+    async for event in handler.stream_events():
+        if isinstance(event, ToolCallResult):
+            print(f"\nTool call: {event.tool_name}({event.tool_kwargs})")
+            print(f"Result: {event.tool_output}")
+    return await handler
+
+
+def ask_agent(question):
+    """4c: build the indexes and tools, then let the agent answer."""
+    setup_models()
+    vector_index, summary_index, node_count = build_indexes()
+    print(f"Built both indexes from {node_count} nodes.")
+    vector_engine, summary_engine = build_engines(vector_index, summary_index)
+    agent = FunctionAgent(
+        tools=make_tools(vector_engine, summary_engine),
+        llm=Settings.llm,
+        system_prompt=AGENT_PROMPT,
+    )
+    response = asyncio.run(run_agent(agent, question))
+    print(f"\nQ: {question}\n\nAgent answer:\n{response}")
 
 def print_sources(response):
     """Show which nodes the answer was built from."""

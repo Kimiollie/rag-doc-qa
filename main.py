@@ -50,6 +50,9 @@ def main():
                              help="CSV file with test questions")
     eval_parser.add_argument("-k", type=int, default=3, help="Number of chunks to use")
 
+    agent_parser = subparsers.add_parser("agent", help="Let an agent answer with two tools (LlamaIndex)")
+    agent_parser.add_argument("question", help="Your question, in quotes")
+
     args = parser.parse_args()
     if args.command == "ingest":
         ingest(args.folder, args.chunks)
@@ -57,6 +60,9 @@ def main():
         ask(args.question, args.k)
     elif args.command == "evaluate":
         evaluate(args.questions, args.k)
+    elif args.command == "agent":
+        from ragqa.agent import ask_agent  
+        ask_agent(args.question)
 
 
 if __name__ == "__main__":
