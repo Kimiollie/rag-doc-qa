@@ -4,3 +4,6 @@ numpy
 anthropic
 python-dotenv
 pytest
+llama-index-core
+llama-index-llms-anthropic
+llama-index-embeddings-huggingface
